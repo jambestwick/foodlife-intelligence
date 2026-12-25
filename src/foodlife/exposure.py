@@ -1,6 +1,6 @@
 """Temperature-history exposure indicator; not a validated safety or shelf-life model."""
 from datetime import datetime
-from math import isfinite
+from math import isfinite, log, expm1
 
 def assess_temperature_history(observations, reference_c, q10=2.0, allowed_max_c=None):
     """Compute heuristic equivalent exposure hours at reference temperature.
@@ -29,8 +29,15 @@ def assess_temperature_history(observations, reference_c, q10=2.0, allowed_max_c
     exposure = 0.0; excursion_minutes = 0.0
     for (t0, c0), (t1, c1) in zip(parsed, parsed[1:]):
         hours = (t1-t0).total_seconds()/3600
-        avg = (c0+c1)/2
-        exposure += hours * (q10 ** ((avg-reference_c)/10))
+        # Exact integral of the Q10 rate under linear temperature interpolation.
+        low, high = sorted((c0,c1))
+        if q10 < 1:
+            low, high = high, low
+        delta = log(q10)*(high-low)/10
+        peak = q10 ** ((high-reference_c)/10)
+        exposure += hours * peak * (-expm1(-delta)/delta if delta else 1.0)
+        if not isfinite(exposure):
+            raise ValueError("exposure exceeds numeric range")
         if allowed_max_c is not None:
             limit=float(allowed_max_c)
             if min(c0,c1)>limit:
