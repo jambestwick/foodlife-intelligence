@@ -1,0 +1,33 @@
+"""Temperature-history exposure indicator; not a validated safety or shelf-life model."""
+from datetime import datetime
+from math import isfinite
+
+def assess_temperature_history(observations, reference_c, q10=2.0, allowed_max_c=None):
+    """Compute heuristic equivalent exposure hours at reference temperature.
+
+    observations: ordered iterable of {timestamp: ISO-8601, temperature_c: number}.
+    Q10 is an explicitly user-supplied heuristic. Output is a review indicator,
+    never a food-safety determination or validated remaining-shelf-life estimate.
+    """
+    if not isfinite(reference_c) or not isfinite(q10) or q10 <= 0:
+        raise ValueError("reference_c and positive finite q10 are required")
+    rows = list(observations)
+    parsed = []
+    for row in rows:
+        t = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00"))
+        temp = float(row["temperature_c"])
+        if not isfinite(temp): raise ValueError("temperature must be finite")
+        parsed.append((t, temp))
+    if any(parsed[i][0] >= parsed[i+1][0] for i in range(len(parsed)-1)):
+        raise ValueError("timestamps must be strictly increasing")
+    exposure = 0.0; excursion_minutes = 0.0
+    for (t0, c0), (t1, c1) in zip(parsed, parsed[1:]):
+        hours = (t1-t0).total_seconds()/3600
+        avg = (c0+c1)/2
+        exposure += hours * (q10 ** ((avg-reference_c)/10))
+        if allowed_max_c is not None and avg > allowed_max_c:
+            excursion_minutes += hours*60
+    return {"equivalent_exposure_hours": exposure,
+            "excursion_minutes": excursion_minutes,
+            "requires_human_review": bool(excursion_minutes),
+            "model_status": "heuristic_not_validated_for_food_safety"}
