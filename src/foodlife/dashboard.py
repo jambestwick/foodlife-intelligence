@@ -56,6 +56,7 @@ def main():
                 for r in batch_rows:
                     grouped.setdefault(r["batch_id"],[]).append({"timestamp":r["timestamp"],"temperature_c":r["temperature_c"]})
                 result=review_batches([{"batch_id":k,"observations":v} for k,v in grouped.items()],reference,q10,limit)
+                save_report(db_path,{"batches":grouped,"reference_c":reference,"q10":q10,"allowed_max_c":limit},result)
                 st.json(result)
             except (ValueError,TypeError,KeyError) as exc:
                 st.error(str(exc))
