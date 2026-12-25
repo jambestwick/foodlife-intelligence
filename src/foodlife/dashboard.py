@@ -26,13 +26,20 @@ def main():
     st.title(TITLE)
     st.caption("本地演示 · 示例为合成数据 · 结果须经专业人员复核")
     db_path=Path("reports.sqlite3")
-    raw=st.text_area("业务输入（JSON）",json.dumps(SAMPLE,ensure_ascii=False,indent=2),height=300)
+    st.subheader("冷链温度记录")
+    observations=st.data_editor(SAMPLE["observations"],num_rows="dynamic",key="temperatures")
+    reference=st.number_input("参考温度 (°C)",value=4.0)
+    q10=st.number_input("Q10 参数（经验值）",min_value=0.1,value=2.0)
+    limit=st.number_input("温度复核阈值 (°C)",value=6.0)
+    data={"observations":observations,"reference_c":reference,"q10":q10,"allowed_max_c":limit}
     if st.button("执行分析"):
         try:
-            data=json.loads(raw)
             result=analyze(data)
             save_report(db_path,data,result)
-            st.json(result)
+            st.metric("等效暴露小时",round(result["equivalent_exposure_hours"],2))
+            st.metric("超温分钟（估算）",round(result["excursion_minutes"],2))
+            st.warning("仅供质量复核，不用于判定食品安全或延长保质期。")
+            st.download_button("下载分析报告",json.dumps(result,ensure_ascii=False,indent=2),file_name="report.json",mime="application/json")
         except (ValueError,TypeError,KeyError,OverflowError) as exc:
             st.error(str(exc))
     st.subheader("最近分析记录")
