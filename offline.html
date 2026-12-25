@@ -1,0 +1,74 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>冷链温度暴露核算</title>
+<style>
+body{background:#edf3f6;color:#183650;font:16px/1.6 system-ui;margin:4% auto;padding:0 4%;max-width:980px}
+section,header{padding:22px;background:white;border-radius:16px;margin:16px 0;overflow:auto}
+header{background:#133553;color:white;border-left:8px solid #25b89b}h1{margin:6px 0;font-size:26px}
+button{background:#16635e;color:white;padding:10px 16px;border:0;border-radius:8px;cursor:pointer;margin:4px}
+button:disabled{opacity:.45}textarea{width:100%;box-sizing:border-box;padding:12px;background:#f6fafc;border:1px solid #bed2df;font:15px/1.6 monospace}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}td,th{padding:9px;border-bottom:1px solid #dae6ed}
+.warn{color:#a53d14;background:#fff4eb}strong{display:block;margin:12px 0;color:#126861}
+</style>
+<header>FoodLife　 /　 离线工作台 · 0.1<h1>冷链温度暴露核算</h1>每行代表一个恒温区间。等效小时 = 时长 × Q10 的 (温度−参考温度)/10 次方。超过自定温度上限触发复核。仅供记录分析，不能判断食用安全或保质期。</header>
+<section><b>01　数据录入</b>　<button id="demo">载入模拟数据</button><button id="sample">下载样例</button>
+<p>导入 UTF-8 CSV 或直接编辑。首行为固定列名，编号用文字、数字、下划线或短横线。每行一条记录。</p>
+<input type=file id="file" accept=".csv,.txt"><p id="origin"></p>
+<textarea id="data" rows=7 spellcheck=false></textarea>
+<button id="run">执行分析</button><button id="save" disabled>导出结果 CSV</button></section>
+<section><b>02　分析结果</b><strong id="msg" role=status></strong><label><input type=checkbox id="only"> 仅显示需复核项</label><table id="result"></table></section>
+<script>
+const $=id=>document.getElementById(id), header='批次,区间号,时长h,温度℃,参考℃,Q10,上限℃', demo=header+'\n'+'F01,1,4,4,4,2,8\nF01,2,2,14,4,2,8\nF02,1,6,2,4,2,8';
+let report=[],source='',ticket=0;
+function reset(s){
+ source=s;$('origin').textContent=s;report=[];$('save').disabled=true;
+ $('result').replaceChildren();$('msg').textContent='请执行分析';$('only').checked=false
+}
+function load(){ticket++;$('file').value='';$('data').value=demo;reset('模拟数据');analyze()}
+$('demo').onclick=load;
+$('data').oninput=()=>{ticket++;reset('手工编辑 · 来源待核实')};
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ const t=++ticket;reset('导入中');$('data').value='';
+ try{if(f.size>2000000)throw Error();const raw=await f.text();
+ if(ticket!==t)return;$('data').value=raw;reset(raw.trim()===demo?'模拟数据':'文件导入 · 来源待核实')}
+ catch{if(ticket===t)reset('导入失败，请检查文件是否可读且小于 2 MB')}
+};
+function analyze(){
+ reset(source);
+ const lines=$('data').value.trim().split(/\r?\n/);
+ let line=1;
+ try{
+ if(lines.shift().trim()!==header)throw Error('请保留样例表头');
+ if(!lines.length||lines.length>10000)throw Error('需 1 至 10000 条记录');
+ const seen=new Set();
+ report=lines.map((row,i)=>{
+ line=i+2;
+ const fields=row.split(',').map(s=>s.trim()),id=fields.shift();
+ if(!/^[一-龥A-Za-z0-9_][一-龥A-Za-z0-9_-]{0,63}$/.test(id)||fields.length!==header.split(',').length-1||fields.some(v=>! /^-?\d+(?:\.\d+)?$/.test(v)||Math.abs(+v)>1e9))throw Error('检查编号、列数和数字格式');
+ const [seq,h,temp,ref,q,limit]=fields.map(Number);
+ if(!Number.isInteger(seq)||seq<0||h<=0||q<=0||q>10||[temp,ref,limit].some(x=>Math.abs(x)>100))throw Error('检查区间号、时长、温度及 Q10 (0,10]');
+ const key=id+':'+seq;if(seen.has(key))throw Error('批次区间重复');seen.add(key);
+ const value=h*q**((temp-ref)/10),flag=temp>limit;if(!Number.isFinite(value))throw Error('数值超出计算范围');
+ return [id,...fields,value.toFixed(2),flag?'需复核':'未触发']
+ });
+ $('save').disabled=false;render()
+ }catch(e){$('msg').textContent='第 '+line+' 行有误，'+e.message}
+}
+function render(){
+ if(!report.length)return;
+ const count=report.filter(r=>r.at(-1)==='需复核').length;
+ $('msg').textContent=source+'　共 '+report.length+' 条　需复核 '+count+' 条';
+ const table=$('result');table.replaceChildren();
+ for(const row of [header.split(',').concat('区间等效小时','状态'),...report]){
+ const warn=row.at(-1)==='需复核';
+ if($('only').checked&&!warn&&row.at(-1)!=='状态')continue;
+ const tr=table.insertRow();if(warn)tr.className='warn';
+ for(const v of row)tr.insertCell().textContent=v
+ }
+}
+function download(name,raw){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',raw],{type:'text/csv;charset=utf-8'}));a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+$('sample').onclick=()=>download('FoodLife-模拟',demo);
+$('save').onclick=()=>download('FoodLife-全部结果',['来源,'+header+',区间等效小时,状态',...report.map(r=>[source,...r].join(','))].join('\n'));
+$('run').onclick=analyze;$('only').onchange=render;load()
+</script></html>
