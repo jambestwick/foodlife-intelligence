@@ -42,6 +42,18 @@ def main():
             st.download_button("下载分析报告",json.dumps(result,ensure_ascii=False,indent=2),file_name="report.json",mime="application/json")
         except (ValueError,TypeError,KeyError,OverflowError) as exc:
             st.error(str(exc))
+    with st.expander("多批次冷链复核"):
+        from foodlife.batches import review_batches
+        batch_rows=st.data_editor([{"batch_id":"B1",**r} for r in SAMPLE["observations"]],num_rows="dynamic",key="batch_rows")
+        if st.button("复核全部批次"):
+            try:
+                grouped={}
+                for r in batch_rows:
+                    grouped.setdefault(r["batch_id"],[]).append({"timestamp":r["timestamp"],"temperature_c":r["temperature_c"]})
+                result=review_batches([{"batch_id":k,"observations":v} for k,v in grouped.items()],reference,q10,limit)
+                st.json(result)
+            except (ValueError,TypeError,KeyError) as exc:
+                st.error(str(exc))
     st.subheader("最近分析记录")
     for ident,created,result in history(db_path):
         with st.expander(f"{ident} · {created}"):
