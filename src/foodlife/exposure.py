@@ -31,8 +31,12 @@ def assess_temperature_history(observations, reference_c, q10=2.0, allowed_max_c
         hours = (t1-t0).total_seconds()/3600
         avg = (c0+c1)/2
         exposure += hours * (q10 ** ((avg-reference_c)/10))
-        if allowed_max_c is not None and avg > allowed_max_c:
-            excursion_minutes += hours*60
+        if allowed_max_c is not None:
+            limit=float(allowed_max_c)
+            if min(c0,c1)>limit:
+                excursion_minutes+=hours*60
+            elif max(c0,c1)>limit:
+                excursion_minutes+=hours*60*(max(c0,c1)-limit)/abs(c1-c0)
     return {"equivalent_exposure_hours": exposure,
             "excursion_minutes": excursion_minutes,
             "requires_human_review": bool(excursion_minutes),
