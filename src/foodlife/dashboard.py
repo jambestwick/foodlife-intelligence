@@ -23,6 +23,11 @@ def history(db_path):
 def main():
     import streamlit as st
     st.set_page_config(page_title=TITLE,layout="wide")
+    with st.sidebar:
+        st.header("业务工作台")
+        st.caption("V1.0 候选版")
+        st.write("数据录入 · 专业分析 · 历史记录")
+        st.caption("本地 SQLite 存储")
     st.title(TITLE)
     st.caption("本地演示 · 示例为合成数据 · 结果须经专业人员复核")
     db_path=Path("reports.sqlite3")
@@ -39,7 +44,7 @@ def main():
             st.metric("等效暴露小时",round(result["equivalent_exposure_hours"],2))
             st.metric("超温分钟（估算）",round(result["excursion_minutes"],2))
             st.warning("仅供质量复核，不用于判定食品安全或延长保质期。")
-            st.download_button("下载分析报告",json.dumps(result,ensure_ascii=False,indent=2),file_name="report.json",mime="application/json")
+            st.session_state["latest_report"]=result
         except (ValueError,TypeError,KeyError,OverflowError) as exc:
             st.error(str(exc))
     with st.expander("多批次冷链复核"):
@@ -69,6 +74,8 @@ def main():
                 st.caption("仅检查照片质量，不判断食品新鲜度或安全性。")
             except Exception as exc:
                 st.error(f"图像检查失败：{exc}")
+    if "latest_report" in st.session_state:
+        st.download_button("下载最近基础分析报告",json.dumps(st.session_state["latest_report"],ensure_ascii=False,indent=2),file_name="report.json",mime="application/json")
     st.subheader("最近分析记录")
     for ident,created,result in history(db_path):
         with st.expander(f"{ident} · {created}"):
