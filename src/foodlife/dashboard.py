@@ -54,6 +54,21 @@ def main():
                 st.json(result)
             except (ValueError,TypeError,KeyError) as exc:
                 st.error(str(exc))
+    with st.expander("食品巡检照片质量检查"):
+        from foodlife.vision import inspect_image_quality
+        from tempfile import TemporaryDirectory
+        uploaded=st.file_uploader("巡检照片",type=["png","jpg","jpeg"])
+        if st.button("检查照片质量") and uploaded is not None:
+            try:
+                with TemporaryDirectory() as directory:
+                    path=Path(directory)/"inspection.image"
+                    path.write_bytes(uploaded.getvalue())
+                    result=inspect_image_quality(path)
+                st.image(uploaded.getvalue())
+                st.json(result)
+                st.caption("仅检查照片质量，不判断食品新鲜度或安全性。")
+            except Exception as exc:
+                st.error(f"图像检查失败：{exc}")
     st.subheader("最近分析记录")
     for ident,created,result in history(db_path):
         with st.expander(f"{ident} · {created}"):
