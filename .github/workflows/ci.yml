@@ -17,4 +17,4 @@ jobs:
         run: |
           docker run -d --name demo -p 127.0.0.1:8501:8501 local-demo
           trap 'docker logs demo; docker rm -f demo' EXIT
-          curl --retry 20 --retry-connrefused --retry-delay 2 --fail http://127.0.0.1:8501/_stcore/health
+          curl --retry 20 --retry-all-errors --retry-delay 2 --max-time 5 --fail http://127.0.0.1:8501/_stcore/health
