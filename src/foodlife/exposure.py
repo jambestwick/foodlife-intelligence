@@ -13,13 +13,19 @@ def assess_temperature_history(observations, reference_c, q10=2.0, allowed_max_c
         raise ValueError("reference_c and positive finite q10 are required")
     rows = list(observations)
     parsed = []
+    if len(rows) < 2:
+        raise ValueError("at least two observations are required to calculate exposure")
     for row in rows:
         t = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00"))
+        if t.tzinfo is None or t.utcoffset() is None:
+            raise ValueError("timestamps must include an explicit timezone")
         temp = float(row["temperature_c"])
         if not isfinite(temp): raise ValueError("temperature must be finite")
         parsed.append((t, temp))
     if any(parsed[i][0] >= parsed[i+1][0] for i in range(len(parsed)-1)):
         raise ValueError("timestamps must be strictly increasing")
+    if allowed_max_c is not None and not isfinite(float(allowed_max_c)):
+        raise ValueError("allowed_max_c must be finite")
     exposure = 0.0; excursion_minutes = 0.0
     for (t0, c0), (t1, c1) in zip(parsed, parsed[1:]):
         hours = (t1-t0).total_seconds()/3600
