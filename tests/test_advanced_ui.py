@@ -10,3 +10,6 @@ def test_advanced_analysis(monkeypatch,tmp_path):
     assert not app.exception
     assert not app.error
     assert len(app.json)>0
+
+    from foodlife.dashboard import history
+    assert len(history(tmp_path / 'reports.sqlite3')) == 1
