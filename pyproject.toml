@@ -8,5 +8,6 @@ description = "Traceable food storage exposure and review alerts"
 requires-python = ">=3.11"
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+vision = ["opencv-python-headless>=4.9,<5"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
