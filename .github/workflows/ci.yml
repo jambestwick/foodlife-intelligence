@@ -10,5 +10,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python -m pip install -e '.[dev]'
+      - run: python -m pip install -e '.[dev,vision]' 'streamlit>=1.40,<2'
       - run: python -m pytest -q
+      - run: docker build -t local-demo .
+      - name: Verify container HTTP health
+        run: |
+          docker run -d --name demo -p 127.0.0.1:8501:8501 local-demo
+          trap 'docker logs demo; docker rm -f demo' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 2 --fail http://127.0.0.1:8501/_stcore/health
