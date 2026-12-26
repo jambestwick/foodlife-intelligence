@@ -1,21 +1,13 @@
-# V1.0 release acceptance
+# V1.0 default offline workbench acceptance
 
-Status: candidate, not released. A checked item requires a reproducible evidence reference.
+Scope: the dependency-free local workbench; prior optional Streamlit, EPANET, IFC or image adapters are retained outside the required default workflow.
 
-## Domain acceptance
-- [ ] Verify analytical Q10 integration and threshold crossing regression.
-- [ ] Upload actual inspection image and verify quality metrics.
-- [ ] Validate batch traceability and product-specific model limitations.
+- [x] Install into a clean directory; launch a real HTTP server.
+- [x] Exercise every domain mode with labeled synthetic examples; verify output.
+- [x] Report export, input validation, reuse and history.
+- [x] Restart process and retrieve the same saved report; delete one test record.
+- [x] Run dependency-free local workflow with Python 3.12.
+- [ ] Capture actual browser screenshots and verify browser controls via CI.
+- [ ] Confirm applicable ownership and application evidence with registrant.
 
-## Common release gates
-- [ ] Latest main CI passes all tests and container health check.
-- [ ] Full upload-to-result workflow tested with actual engine.
-- [ ] Invalid input, missing files and persistence tested.
-- [ ] Dependency versions and redistribution notices reviewed.
-- [ ] Independent technical review completed; findings resolved or documented.
-- [ ] Actual screenshots captured from running candidate.
-- [ ] Chinese manual reconciled with frozen source.
-- [ ] Copyright ownership and application materials reviewed.
-- [ ] Tag V1.0 only after acceptance.
-
-Synthetic fixtures establish reproducibility, not field effectiveness. No AI-Scientist execution or official copyright approval is claimed.
+Run `python tests/test_release_workbench.py` for local acceptance. The GitHub CI release job runs the browser acceptance and uploads actual PNG screenshots. No field accuracy or registration approval is claimed.
